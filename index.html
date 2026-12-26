@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>かさね将棋 ｜ 読み筋の見える将棋AI</title>
+    <meta
+      name="description"
+      content="ブラウザで動く自作の将棋AI。思考時間を選んで対局、読み筋を確認し、盤面を戻して検討できます。"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="engine.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <h1>
+          <svg width="33" height="36" viewBox="0 0 35 38" aria-hidden="true">
+            <path fill="#b75437" d="M3 34L7 12 18 6 29 12 33 34Z" />
+            <path
+              stroke="#faf8f1"
+              stroke-width="1.5"
+              fill="#184c43"
+              d="M1 29L5 7 16 1 27 7 31 29Z"
+            />
+            <path
+              fill="none"
+              stroke="#fff3d9"
+              stroke-width="1.8"
+              d="M8 14L16 10 24 14 M8 20L16 16 24 20"
+            /></svg
+          >かさね将棋
+        </h1>
+        <nav>
+          <button id="help">遊び方</button
+          ><button id="new" class="primary">新しい対局</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="game" aria-label="将棋盤">
+        <div id="upper" class="hand"></div>
+        <div class="wood">
+          <div id="files"></div>
+          <div id="ranks"></div>
+          <div id="board" aria-label="9×9の将棋盤"></div>
+        </div>
+        <div id="lower" class="hand"></div>
+      </section>
+      <aside>
+        <div class="state">
+          <div class="row"><span id="count"></span><span id="seat"></span></div>
+          <h2 id="status" aria-live="polite"></h2>
+          <p id="guide"></p>
+          <div class="pair">
+            <button id="hint">次の一手</button><button id="undo">待った</button>
+          </div>
+        </div>
+        <div class="part">
+          <div class="row">
+            <h3>形勢</h3>
+            <b id="score"></b>
+          </div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="row tiny"><span>▲ 先手</span><span>△ 後手</span></div>
+          <div class="row info">
+            <h3 id="analysis">AIの読み筋</h3>
+            <select id="speed" aria-label="AIの思考時間">
+              <option value="250">短考 0.25秒</option>
+              <option value="1000" selected>標準 1秒</option>
+              <option value="3000">長考 3秒</option>
+              <option value="8000">熟考 8秒</option>
+            </select>
+          </div>
+          <div id="line"></div>
+          <p id="stats" class="tiny"></p>
+        </div>
+        <div class="part history">
+          <div class="row">
+            <h3>棋譜</h3>
+            <button id="save">棋譜を保存 ↓</button>
+          </div>
+          <div id="moves"></div>
+          <div class="pair">
+            <button id="prev">‹ 前の局面</button
+            ><button id="next">次の局面 ›</button>
+          </div>
+        </div>
+        <div class="row foot">
+          <button id="flip">盤を反転</button
+          ><button id="resume" hidden>ここから再開</button
+          ><button id="resign">投了する</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="setup">
+      <form id="start">
+        <h2>新しい対局</h2>
+        <p>今の対局はリセットされます。必要なら先に棋譜を保存してください。</p>
+        <label
+          >対局モード<select id="mode">
+            <option value="1">あなたが先手</option>
+            <option value="-1">あなたが後手</option>
+            <option value="0">ふたりで対局・検討</option>
+          </select></label
+        >
+        <label
+          >初期局面<select id="preset">
+            <option value="start">平手</option>
+            <option value="mate">一手詰めの練習</option>
+            <option value="custom">SFEN または USI棋譜から</option>
+          </select></label
+        >
+        <textarea
+          id="input"
+          hidden
+          aria-label="局面または棋譜"
+          placeholder="position startpos moves 7g7f 3c3d"
+        ></textarea>
+        <p id="err" role="alert"></p>
+        <div class="pair">
+          <button type="button" id="cancel">戻る</button
+          ><button class="primary">対局開始</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="promote">
+      <h2>成りますか？</h2>
+      <div class="pair">
+        <button id="no">成らない</button
+        ><button id="yes" class="primary">成る</button>
+      </div>
+    </dialog>
+    <dialog id="giveup">
+      <h2>投了しますか？</h2>
+      <div class="pair">
+        <button id="keep">戻る</button
+        ><button id="end" class="primary">投了する</button>
+      </div>
+    </dialog>
+    <dialog id="manual">
+      <h2>遊び方</h2>
+      <p>
+        駒を選び、緑の印を押して指します。持ち駒も同じように打てます。選んだ駒をもう一度押すと解除できます。
+      </p>
+      <p>
+        「次の一手」は候補の駒と移動先を示します。形勢は駒の損得や配置から計算した目安で、歩1枚が約100点。勝率ではありません。読み筋はAIが探索した一例です。
+      </p>
+      <p>
+        棋譜から過去の局面に移動できます。「ここから再開」はそれ以降の手を消します。棋譜は保存して「新しい対局」から再読込できます。
+      </p>
+      <p>
+        千日手は引き分け、連続王手の千日手は王手側の負け。入玉宣言、持将棋の裁定、対局時計はありません。ページを閉じると対局は失われます。
+      </p>
+      <button id="close" class="primary">盤に戻る</button>
+    </dialog>
+  </body>
+</html>
